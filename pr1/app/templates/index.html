@@ -1,0 +1,38 @@
+<h1>Погода</h1>
+
+<form id="weather-form">
+    <input id="city" placeholder="Назва міста" required>
+    <button type="submit">Показати</button>
+</form>
+
+<pre id="result"></pre>
+
+<script>
+    const form = document.getElementById('weather-form');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const city = document.getElementById('city').value.trim();
+        result.textContent = 'Запит...';
+
+        try {
+            const response = await fetch('/api/weather?city=' + encodeURIComponent(city));
+            const data = await response.json();
+
+            if (!response.ok) {
+                result.textContent = data.detail || 'Помилка';
+                return;
+            }
+
+            result.textContent =
+                'Місто: ' + data.city + '\n' +
+                'Температура: ' + data.temperature + ' °C\n' +
+                'Швидкість вітру: ' + data.wind_speed + ' км/год';
+
+        } catch (error) {
+            result.textContent = 'Не вдалося звернутися до сервера.';
+        }
+    });
+</script>
