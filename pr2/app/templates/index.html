@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Детекція обʼєктів</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; align-items: center; margin: 1.5rem 0; flex-wrap: wrap; }
+    button { padding: .5rem 1rem; font-size: 1rem; cursor: pointer; }
+    #result { min-height: 3rem; white-space: pre-wrap; }
+    .error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Детекція обʼєктів</h1>
+
+  <form id="detect-form">
+    <input id="image" type="file" name="image" accept="image/*" required>
+    <button type="submit">Знайти обʼєкти</button>
+  </form>
+
+  <div id="result"></div>
+  <canvas id="preview" style="max-width: 100%;"></canvas>
+
+  <script>
+    // Сторінка звертається до власного ендпоінта застосунку.
+    // Як показувати знайдені обʼєкти — списком, таблицею, рамками поверх
+    // зображення — на ваш розсуд.
+    const form = document.getElementById('detect-form');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const file = document.getElementById('image').files[0];
+      if (!file) return;
+
+      const data = new FormData();
+      data.append('image', file);
+
+      result.className = '';
+      result.textContent = 'Обробка…';
+
+      try {
+        const response = await fetch('/api/detect', { method: 'POST', body: data });
+        const payload = await response.json();
+
+        if (!response.ok) {
+          result.className = 'error';
+          result.textContent = 'Помилка: ' + (payload.detail || 'Невідома помилка');
+          return;
+        }
+
+        // TODO: показати клас, рамку й упевненість у зрозумілому вигляді,
+        //       а також кількість обʼєктів і час виконання.
+        let output = 'Знайдено обʼєктів: ' + payload.count + '\n';
+output += 'Час виконання: ' + payload.inference_ms + ' мс\n';
+output += 'Поріг упевненості: ' + (payload.confidence_threshold * 100) + '%\n\n';
+
+payload.objects.forEach((obj, index) => {
+  output += (index + 1) + '. Клас: ' + obj.class + '\n';
+  output += 'Упевненість: ' + (obj.confidence * 100).toFixed(1) + '%\n';
+  output += 'Координати рамки: ' + obj.bbox.join(', ') + '\n\n';
+});
+
+        result.textContent = output;
+        const canvas = document.getElementById('preview');
+const ctx = canvas.getContext('2d');
+const img = new Image();
+
+img.onload = () => {
+canvas.width = img.naturalWidth;
+canvas.height = img.naturalHeight;
+
+ctx.drawImage(img, 0, 0);
+
+ctx.lineWidth = 4;
+ctx.font = '24px Arial';
+
+payload.objects.forEach((obj) => {
+    const [x1, y1, x2, y2] = obj.bbox;
+
+    ctx.strokeStyle = 'lime';
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+    ctx.fillStyle = 'lime';
+    ctx.fillText(
+        obj.class + ' ' + (obj.confidence * 100).toFixed(1) + '%',
+        x1, Math.max(25, y1 - 8)
+    );
+});
+
+URL.revokeObjectURL(img.src);
+};
+
+img.src = URL.createObjectURL(file);
+      } catch (error) {
+        result.className = 'error';
+        result.textContent = 'Не вдалося звернутися до сервера.';
+      }
+    });
+  </script>
+</body>
+</html>
