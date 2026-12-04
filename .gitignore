@@ -27,3 +27,8 @@ pr2/eval/expected.json
 *.swp
 .DS_Store
 Thumbs.db
+
+pr4/.env
+pr4/compare/findings.md
+pr4/compare/requests.json
+pr4/compare/results.local.json
