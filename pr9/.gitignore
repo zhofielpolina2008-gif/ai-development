@@ -1,0 +1,6 @@
+/.env
+/.venv/
+/runs/
+/eval/requests.json
+/eval/findings.md
+/eval/*.local.json
